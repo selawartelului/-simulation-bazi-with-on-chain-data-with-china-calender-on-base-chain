@@ -1,0 +1,108 @@
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract BaZiSimulation {
+
+    address public owner;
+
+    enum Element {
+        Wood,
+        Fire,
+        Earth,
+        Metal,
+        Water
+    }
+
+    struct BirthData {
+        uint16 birthYear;
+        uint8 birthMonth;
+        uint8 birthDay;
+        uint8 birthHour;
+        Element element;
+        uint256 timestamp;
+        bool exists;
+    }
+
+    mapping(address => BirthData[]) private records;
+
+    event BaZiCreated(
+        address indexed user,
+        uint256 indexed recordId,
+        uint16 birthYear,
+        Element element
+    );
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    // Simplified Five Elements simulation
+    function calculateElement(
+        uint16 year,
+        uint8 month,
+        uint8 day,
+        uint8 hour
+    ) public pure returns (Element) {
+
+        uint256 score =
+            uint256(year) +
+            uint256(month) * 3 +
+            uint256(day) * 7 +
+            uint256(hour) * 11;
+
+        return Element(score % 5);
+    }
+
+    // Save BaZi birth data on Base
+    function createBaZi(
+        uint16 year,
+        uint8 month,
+        uint8 day,
+        uint8 hour
+    ) external {
+
+        require(month >= 1 && month <= 12, "Invalid month");
+        require(day >= 1 && day <= 31, "Invalid day");
+        require(hour <= 23, "Invalid hour");
+
+        Element result = calculateElement(
+            year, month, day, hour
+        );
+
+        records[msg.sender].push(
+            BirthData({
+                birthYear: year,
+                birthMonth: month,
+                birthDay: day,
+                birthHour: hour,
+                element: result,
+                timestamp: block.timestamp,
+                exists: true
+            })
+        );
+
+        emit BaZiCreated(
+            msg.sender,
+            records[msg.sender].length - 1,
+            year,
+            result
+        );
+    }
+
+    function getMyBaZi()
+        external
+        view
+        returns (BirthData[] memory)
+    {
+        return records[msg.sender];
+    }
+
+    function getMyRecordCount()
+        external
+        view
+        returns (uint256)
+    {
+        return records[msg.sender].length;
+    }
+}
